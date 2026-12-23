@@ -1,0 +1,4 @@
+interface:
+  display_name: "Open UI Animations"
+  short_description: "Design and test UI motion from real interaction examples"
+  default_prompt: "Use $open-ui-animations to improve the swipe behavior of our carousel and test cancellation, keyboard access, and reduced motion."

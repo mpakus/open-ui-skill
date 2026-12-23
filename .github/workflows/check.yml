@@ -1,0 +1,29 @@
+name: Check skill
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - name: Test the catalog lookup offline
+        run: python3 -m unittest discover -s tests -v
+      - name: Check the packaged skill
+        run: |
+          git archive --format=zip HEAD:skills open-ui-animations > "$RUNNER_TEMP/skill.zip"
+          unzip -q "$RUNNER_TEMP/skill.zip" -d "$RUNNER_TEMP"
+          cd "$RUNNER_TEMP/open-ui-animations"
+          test -s SKILL.md
+          test -s agents/openai.yaml
+          test -s references/lookup.md
+          test -s references/checks.md
+          python3 scripts/lookup.py --help
