@@ -21,6 +21,7 @@ jobs:
         run: |
           git archive --format=zip HEAD:skills open-ui-animations > "$RUNNER_TEMP/skill.zip"
           unzip -q "$RUNNER_TEMP/skill.zip" -d "$RUNNER_TEMP"
+          cmp LICENSE "$RUNNER_TEMP/open-ui-animations/LICENSE"
           cd "$RUNNER_TEMP/open-ui-animations"
           test -s SKILL.md
           test -s agents/openai.yaml

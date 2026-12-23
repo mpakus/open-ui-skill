@@ -1,0 +1,331 @@
+<!doctype html>
+<!--
+MIT License
+
+Copyright (c) 2026 Renat "MpaK" Ibragimov (https://aomega.co)
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+-->
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="icon" href="data:,">
+<title>Cuebook · Open UI Animations</title>
+<style>
+  * { box-sizing: border-box }
+  :root { --ink: #172841; --muted: #526278; --accent: #265abf; --paper: #fff; }
+  body { margin: 0; background: #e4ebf1; color: var(--ink); font: 16px/1.45 "Helvetica Neue", Arial, sans-serif }
+  main { width: min(100%, 1160px); margin: auto }
+  #stage { padding: clamp(16px, 5vw, 62px) }
+  article { display: grid; grid-template-columns: 43% 57%; background: var(--paper);
+    border-radius: 24px; overflow: hidden; box-shadow: 0 15px 32px -15px #1c30484a }
+  #art { position: relative; touch-action: pan-y pinch-zoom; cursor: grab; overflow: hidden;
+    min-height: 100%; background: #233c57 }
+  #art:active { cursor: grabbing }
+  canvas { display: block; width: 100%; height: 100%; object-fit: cover; position: absolute;
+    transition: transform 380ms cubic-bezier(.2,.72,.21,1) }
+  .dragging canvas { transition: none }
+  #panel { display:flex; flex-direction:column; justify-content:space-between;
+    padding: clamp(25px, 3.6vw, 44px); gap: 36px; min-width: 0 }
+  header, nav, .place, button, footer, #demo, label { display:flex; align-items:center; gap: 9px }
+  header, footer, #demo { justify-content: space-between }
+  strong { display: flex; align-items: center; gap: 9px; letter-spacing:-.04em; font-size: 22px }
+  svg { width:20px; height:20px; fill:none; stroke:currentColor; stroke-width:1.8;
+    stroke-linejoin:round; stroke-linecap:round; flex:none }
+  strong svg { color:var(--accent); width:30px; height:30px; stroke-width:2.5 }
+  button, input { font: inherit; cursor: pointer; accent-color: var(--accent) }
+  button { padding:0; background: transparent; color:var(--ink); border:0; font-weight: 550;
+    justify-content:center; transition: background 160ms, transform 120ms }
+  button:active { transform: scale(.97) }
+  button:focus-visible, input:focus-visible { outline: 3px solid #2065db; outline-offset: 4px }
+  nav button { width: 42px; height:42px; border: 1px solid #d9e0e7; border-radius:50% }
+  nav button:hover { background:#edf3fa }
+  nav span { font-variant-numeric: tabular-nums; color:var(--muted); margin-right:8px }
+  h1 { margin: 0 0 7px; font: 500 clamp(36px,5vw,61px)/1.1 Georgia,serif; letter-spacing:-.055em }
+  .place { color:var(--muted); gap:5px; margin:0; font-size:17px }
+  .place svg { width:18px }
+  #wave { position:relative; height:76px; display:flex; align-items:center; justify-content:space-between }
+  #wave i { width:.73%; border-radius:4px; background:#ced9e6; pointer-events:none }
+  #wave .played { background:var(--accent) }
+  #pin { position:absolute; height:100%; width:2px; margin-left:-1px; background:var(--ink); pointer-events:none }
+  #pin::before { content:""; position:absolute; background:inherit; width:10px; height:10px;
+    top:-4px; left:-4px; border-radius:50% }
+  input[type=range] { appearance:none; margin:0; position:absolute; inset:0; width:100%; height:100%;
+    background: transparent; cursor: ew-resize; touch-action:pan-y }
+  input::-webkit-slider-thumb { appearance:none; width:1px; height:64px; background:transparent }
+  input::-moz-range-thumb { width:1px; background: transparent; border:0 }
+  .times { display:flex; justify-content:space-between; font-size:15px;
+    color:var(--muted); font-variant-numeric:tabular-nums; margin-top:8px }
+  .times b { color:var(--accent) }
+  #save { min-width: 152px; padding: 14px 21px; color:white; background:var(--ink);
+    border-radius: 30px; line-height:22px; flex-shrink:0 }
+  #save:hover { background:#24426a }
+  #save[data-state=saved] { background:#126052 }
+  #save[data-state=saving] svg { animation: pulse 550ms ease-in-out infinite alternate }
+  @keyframes pulse { to { opacity:.35 } }
+  #status { color:var(--muted); font-size:15px; text-align:right }
+  #save[data-state=error] + #status { color:#a83220 }
+  #demo { padding: 0 clamp(16px,5vw,62px) 32px; gap:14px; color:#37495f; flex-wrap:wrap }
+  #demo p { margin:0 }
+  #demo label { cursor:pointer; gap:6px }
+  #demo input { width:18px; height:18px }
+  @media(max-width:760px) {
+    main { max-width:490px }
+    article { grid-template-columns:100%; border-radius:20px }
+    #art { aspect-ratio:1.55 }
+    #panel { gap:24px; padding:24px }
+    #wave { height:58px }
+    strong { font-size:20px; gap:5px }
+    #status { font-size:14px }
+    #save { min-width:130px; padding:12px 16px }
+    nav { gap:5px }
+    nav span { font-size:14px; margin:0 4px }
+  }
+  @media(max-width:370px) {
+    #panel { padding:17px; gap:20px }
+    strong { font-size:18px }
+    strong svg { width:20px }
+    nav button { width:36px; height:36px }
+  }
+  @media(prefers-reduced-motion:reduce) {
+    canvas, button { transition:none }
+    #save[data-state=saving] svg { animation:none }
+  }
+  @media(forced-colors:active) {
+    #wave i, #pin { background:CanvasText }
+    #save { border:1px solid ButtonText }
+    input[type=range] { appearance:auto }
+  }
+</style>
+<main>
+  <div id="stage">
+    <article aria-label="Field recording cue editor">
+      <div id="art" aria-hidden="true"></div>
+      <div id="panel">
+        <header>
+          <strong><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 10v4m4-8v12M10 2v20m4-15v10m4-13v16m4-11v6"/></svg>Cuebook</strong>
+          <nav aria-label="Recordings">
+            <span id="count"></span>
+            <button id="prev" aria-label="Previous recording"><svg viewBox="0 0 24 24"><path d="m14 6-6 6 6 6"/></svg></button>
+            <button id="next" aria-label="Next recording"><svg viewBox="0 0 24 24"><path d="m10 6 6 6-6 6"/></svg></button>
+          </nav>
+        </header>
+        <div aria-live="polite" aria-atomic="true">
+          <h1 id="title"></h1>
+          <p class="place"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 10c0 5-8 12-8 12S4 15 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="2.5"/></svg><span id="place"></span></p>
+        </div>
+        <div>
+          <div id="wave">
+            <div id="pin"></div>
+            <input type="range" min="0" id="seek" aria-label="Cue position">
+          </div>
+          <div class="times" aria-hidden="true"><b id="current"></b><span id="end"></span></div>
+        </div>
+        <footer>
+          <button id="save"><svg viewBox="0 0 24 24" aria-hidden="true"><path id="symbol"/></svg><span></span></button>
+          <span id="status" role="status"></span>
+        </footer>
+      </div>
+    </article>
+  </div>
+  <section id="demo" aria-label="Demo controls">
+    <p>Swipe the cover, drag the waveform, then save a cue.</p>
+    <label><input type="checkbox" id="fail">Fail next save</label>
+    <p>Interactive demo with simulated recordings. Cues last until you reload.</p>
+  </section>
+</main>
+<script>
+  const $ = id => document.getElementById(id);
+  const tracks = [
+    { title:"Evening tide", place:"Lofoten, Norway", length:162, time:64,
+      colors:["#ed6a60","#ffad64","#ffdd95","#e37858","#ad4f54","#683f55","#343449","#19293d"] },
+    { title:"Pine valley", place:"Nagano, Japan", length:128, time:83,
+      colors:["#479b9c","#a4d9be","#f7f4bf","#8bb79f","#609e94","#367b78","#185263","#103047"] },
+    { title:"Blue hour", place:"Banff, Canada", length:224, time:56,
+      colors:["#252369","#7359ad","#efabc3","#8771b8","#574791","#38316b","#20234f","#111936"] }
+  ];
+  // Original layered landscapes, drawn once per recording with repeatable details.
+  function landscape(track, index) {
+    const canvas = document.createElement("canvas");
+    canvas.width = canvas.height = 1024;
+    const ctx = canvas.getContext("2d");
+    ctx.scale(2,2);
+    const c = track.colors;
+    let seed = index + 11;
+    const rand = () => (seed = seed * 16807 % 2147483647) / 2147483647;
+    function gradient(y1,y2,...colors) {
+      const g = ctx.createLinearGradient(0,y1,0,y2);
+      colors.forEach((v,i) => g.addColorStop(i/(colors.length-1),v));
+      return g;
+    }
+    const sun = [323,196,270][index];
+    ctx.fillStyle = gradient(0,300,...c.slice(0,3));
+    ctx.fillRect(0,0,512,512);
+    ctx.fillStyle = "#fff5c5";
+    if (index === 2) {
+      for (let i=0;i<140;i++) ctx.fillRect(rand()*512,rand()*193,rand()*2,1.4);
+    }
+    ctx.beginPath();
+    ctx.arc(sun,189,index === 2 ? 39 : 64,0,Math.PI*2);
+    ctx.fill();
+    function ridge(layer,x) {
+      const a = x/512;
+      return 240 + layer*29 - Math.abs(a-.55)*(136+layer*11)
+        + Math.sin(a*10+layer*4+index)*27 + Math.sin(a*21+layer*7)*9
+        + Math.cos(a*49+layer*4)*4 + Math.sin(a*137)*2;
+    }
+    for (let layer=0;layer<4;layer++) {
+      ctx.fillStyle = c[layer+3];
+      ctx.beginPath(); ctx.moveTo(0,512);
+      for (let x=0;x<=512;x++) ctx.lineTo(x,ridge(layer,x)+rand()*2);
+      ctx.lineTo(512,512); ctx.fill();
+      if (layer>1) for (let x=0;x<512;x+=2) {
+        const y=ridge(layer,x), h=rand()*(layer-1)*7;
+        ctx.beginPath(); ctx.moveTo(x-2,y+3); ctx.lineTo(x,y-h); ctx.lineTo(x+2,y+3); ctx.fill();
+      }
+    }
+    ctx.fillStyle = gradient(296,512,c[2],c[3],c[5]);
+    ctx.fillRect(0,296,512,216);
+    for (let i=0;i<1100;i++) {
+      const y=rand()*216, x=rand()*512;
+      ctx.fillStyle = Math.abs(x-sun) < rand()*(72-y/6) ? "#fff6c7bb" : c[5]+"44";
+      ctx.fillRect(x,296+y,rand()*36+2,rand()*2);
+    }
+    ctx.fillStyle=c[7];
+    function pine(x,y,h) {
+      ctx.fillRect(x-1.5,y-h,3,h);
+      for (let j=1;j<30;j++) {
+        const w=h*j/210*(.75+rand()*.5), top=y-h+j*h/35;
+        ctx.beginPath(); ctx.moveTo(x,top-h*.08); ctx.lineTo(x-w,top+rand()*6);
+        ctx.lineTo(x,top-2); ctx.lineTo(x+w,top+rand()*6); ctx.fill();
+      }
+    }
+    const shore=x => 352 + 87*Math.sin(x/230) + x*.12;
+    for (let x=0;x<512;x+=2) {
+      const y=shore(x);
+      ctx.fillRect(x,y,3,240);
+      if (rand()<.3) pine(x,y+3,rand()*Math.max(6,126-x*.65, (x-390)*.65));
+    }
+    pine(56,shore(56)+8,206); pine(116,shore(116)+6,151); pine(482,shore(482)+4,136);
+    ctx.strokeStyle=c[6]; ctx.lineWidth=2;
+    for(let i=0;i<4;i++) {
+      const x=155+i*25, y=132+Math.sin(i*2)*14;
+      ctx.beginPath(); ctx.moveTo(x-8,y-3); ctx.quadraticCurveTo(x-2,y-3,x,y+2);
+      ctx.quadraticCurveTo(x+2,y-3,x+9,y-5); ctx.stroke();
+    }
+    for(let i=0;i<51000;i++) {
+      ctx.fillStyle=rand()<.5 ? "#ffffff12" : "#09092d0c";
+      ctx.fillRect(rand()*512,rand()*512,1,1);
+    }
+    $("art").append(canvas);
+    return canvas;
+  }
+  const covers=tracks.map(landscape);
+  const bars=Array.from({length:82}, () => $("wave").appendChild(document.createElement("i")));
+  const time=s => Math.floor(s/60)+":"+String(s%60).padStart(2,"0");
+  let selected=0, drag=null;
+  function position(offset=0) {
+    covers.forEach((cover,i) => {
+      const delta=(i-selected+tracks.length+1)%tracks.length-1;
+      // The offscreen cover wraps behind its neighbors without crossing the viewport.
+      cover.style.transitionDuration=Math.abs(delta-cover.dataset.side)>1 ? "0s" : "";
+      cover.dataset.side=delta;
+      cover.style.transform="translateX(calc("+delta*100+"% + "+offset+"px))";
+    });
+  }
+  function renderCue() {
+    const t=tracks[selected], progress=t.time/t.length;
+    $("pin").style.left=progress*100+"%";
+    bars.forEach((bar,i) => bar.classList.toggle("played",(i+.5)/bars.length<progress));
+    $("current").textContent=time(t.time);
+    $("seek").setAttribute("aria-valuetext",time(t.time)+" of "+time(t.length));
+    const state=t.pending ? "saving" : t.error ? "error" : t.saved===t.time ? "saved" : "idle";
+    $("save").dataset.state=state;
+    $("save").setAttribute("aria-disabled",String(state==="saving" || state==="saved"));
+    $("save").querySelector("span").textContent={
+      saving:"Saving…",error:"Retry save",saved:"Saved",idle:"Save cue"
+    }[state];
+    $("symbol").setAttribute("d",state==="saved"?"M4 12l5 5L20 6":"M6 4h12v17l-6-4-6 4Z");
+    const status=t.error ? "Save failed" : t.saved!=null ? "Saved at "+time(t.saved) : "No cue saved";
+    if ($("status").textContent!==status) $("status").textContent=status;
+  }
+  function select(delta) {
+    drag=null;
+    $("art").classList.remove("dragging");
+    selected=(selected+delta+tracks.length)%tracks.length;
+    const t=tracks[selected];
+    position();
+    $("count").textContent=(selected+1)+" / "+tracks.length;
+    $("title").textContent=t.title;
+    $("place").textContent=t.place;
+    $("end").textContent=time(t.length);
+    $("seek").max=t.length;
+    $("seek").value=t.time;
+    bars.forEach((bar,i) => {
+      const n=i+13*selected;
+      const peak=.47+.28*Math.cos(n*.21)+.21*Math.sin(n*.51);
+      bar.style.height=10+peak*(32+56*Math.abs(Math.sin(n*7.83+.6)))+"%";
+    });
+    renderCue();
+  }
+  $("prev").onclick=() => select(-1);
+  $("next").onclick=() => select(1);
+  $("art").onpointerdown=e => {
+    if (!e.isPrimary || e.button!==0) return;
+    drag={id:e.pointerId,start:e.clientX};
+    $("art").setPointerCapture(e.pointerId);
+    $("art").classList.add("dragging");
+  };
+  $("art").onpointermove=e => {
+    if (drag?.id!==e.pointerId || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const limit=$("art").clientWidth;
+    position(Math.max(-limit,Math.min(limit,e.clientX-drag.start)));
+  };
+  $("art").onpointerup=e => {
+    if (drag?.id!==e.pointerId) return;
+    const dx=e.clientX-drag.start;
+    select(Math.abs(dx)>$("art").clientWidth*.22 ? -Math.sign(dx) : 0);
+  };
+  $("art").onpointercancel=$("art").onlostpointercapture=e => {
+    if (drag?.id===e.pointerId) select(0);
+  };
+  $("seek").oninput=e => {
+    const t=tracks[selected];
+    t.time=Number(e.target.value);
+    t.error=false;
+    renderCue();
+  };
+  $("save").onclick=() => {
+    const t=tracks[selected];
+    if (t.pending || t.saved===t.time) return;
+    const target=t.time, fail=$("fail").checked;
+    $("fail").checked=false;
+    t.pending=true;
+    t.error=false;
+    renderCue();
+    setTimeout(() => {
+      t.pending=false;
+      t.error=fail && target===t.time;
+      if (!fail) t.saved=target;
+      if (t===tracks[selected]) renderCue();
+    },700);
+  };
+  select(0);
+</script>
+</html>

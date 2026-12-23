@@ -33,8 +33,11 @@ def read_metadata(path, root):
 def search(args):
     index = json.loads(read_metadata(INDEX, args.root))
     entries, apps = index["entries"], index["apps"]
-    if not isinstance(entries, dict) or not isinstance(apps, dict):
-        raise ValueError("Expected entries and apps mappings in the guide index")
+    legacy = index.get("legacy_entries", {})
+    if not all(isinstance(m, dict) for m in (entries, apps, legacy)):
+        raise ValueError("Expected mappings in the guide index")
+    # A checkout can have a newer guide index than its inventory CSV.
+    codes_by_path = {path: code for code, path in entries.items() if code.isdigit()}
 
     rows = csv.DictReader(io.StringIO(read_metadata(INVENTORY, args.root)))
     required = {"section", "ID", "app", "title", "interaction", "description", "video"}
@@ -46,9 +49,14 @@ def search(args):
     matches = []
     for row in rows:
         key = f"{row['section']}/{row['ID']}"
-        if not row["video"] or key not in entries:
+        # Keep app profiles out of recording searches, even for an exact app name.
+        if not row["video"] and not args.id:
             continue
-        if args.id and args.id != key:
+        code = row.get("reference_code") or codes_by_path.get(legacy.get(key))
+        if args.id and args.id not in (key, code):
+            continue
+        guide = entries.get(code) or legacy.get(key) or entries.get(key)
+        if not guide:
             continue
         if args.app and args.app.casefold() != row["app"].casefold():
             continue
@@ -62,13 +70,14 @@ def search(args):
 
         app_guide = apps.get(row["app"])
         matches.append({
+            "reference_code": code,
             "id": key,
             "title": row["title"],
             "app": row["app"],
             "tags": labels,
-            "guide": REPO + quote(entries[key]),
+            "guide": REPO + quote(guide),
             "app_guide": REPO + quote(app_guide) if app_guide else None,
-            "recording": RAW + "library/" + quote(row["video"]),
+            "recording": RAW + "library/" + quote(row["video"]) if row["video"] else None,
         })
         if len(matches) == args.limit:
             break
@@ -80,7 +89,8 @@ def main():
     parser.add_argument("tags", nargs="*", help="Require every tag, e.g. carousel swipe")
     parser.add_argument("--app", help="Exact app name, ignoring case")
     parser.add_argument("--text", help="Phrase in the title or description, ignoring case")
-    parser.add_argument("--id", help="Exact section and ID, e.g. shots/2202 or motion/097")
+    parser.add_argument("--code", "--id", dest="id", metavar="CODE",
+                        help="Reference code or legacy ID, e.g. 1641945550 or motion/097")
     parser.add_argument("--limit", type=int, default=5, help="Maximum results (default 5)")
     parser.add_argument("--root", type=Path, help="Read a local 21ar/open-ui checkout offline")
     args = parser.parse_args()

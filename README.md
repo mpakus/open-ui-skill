@@ -1,32 +1,45 @@
-# Open UI Animations
+<h1 align="center">Open UI Animations</h1>
 
-An [Agent Skill](https://agentskills.io/specification) for designing, implementing, and reviewing UI motion in Codex, Claude Code, Cursor, and other coding agents.
+<p align="center">
+  Design and test UI motion with real interaction references.<br>
+  An Agent Skill for Codex, Claude Code, Cursor and GitHub Copilot.
+</p>
 
-A carousel can look smooth and still advance after a cancelled swipe. A dialog can fade out correctly and still steal focus when you reopen it. **Open UI Animations** helps your agent work through those cases using two real interactions from [21ar/open-ui](https://github.com/21ar/open-ui) and the components already in your project.
+<p align="center">
+  <a href="https://github.com/mpakus/open-ui-skill/actions/workflows/check.yml"><img src="https://github.com/mpakus/open-ui-skill/actions/workflows/check.yml/badge.svg?branch=main" alt="Check skill on main"></a>
+  <a href="https://github.com/mpakus/open-ui-skill/releases/tag/v0.2.0">v0.2.0</a> ·
+  <a href="LICENSE">MIT</a> ·
+  <a href="https://agentskills.io/specification">Agent Skills</a>
+</p>
 
-[Install](#install) · [Try a prompt](#try-a-prompt) · [Worked example](#worked-example) · [Search the catalog](#search-the-catalog) · [Download v0.1.0](https://github.com/mpakus/open-ui-skill/releases/tag/v0.1.0)
+[![Cuebook on desktop. An illustrated sunset cover sits beside a waveform with a cue at 1 minute 4 seconds.](docs/screenshots/cuebook.png)](#try-cuebook)
+
+<p align="center">
+  <a href="#install">Install</a> ·
+  <a href="#try-cuebook">Interactive demo</a> ·
+  <a href="docs/examples.md">12 prompts</a> ·
+  <a href="#search-the-catalog">Catalog search</a> ·
+  <a href="https://github.com/mpakus/open-ui-skill/releases/download/v0.2.0/open-ui-animations-v0.2.0.zip">Download ZIP</a>
+</p>
+
+What should happen if you change recordings while a save is still running? What if you swipe halfway and change your mind?
+
+**Open UI Animations** helps a coding agent answer those questions before changing your component. It compares two interactions from [21ar/open-ui](https://github.com/21ar/open-ui), checks what moves and what stays anchored, then adapts the behavior to your existing components and design tokens. Ask for an implementation, a design comparison or a review.
 
 ## Install
 
-### With the skills CLI
-
-Run this in the project where you want the skill. The [skills CLI](https://github.com/vercel-labs/skills) uses Node.js, npm, and Git.
+Run this from your project with Node.js, npm and Git available.
 
 ```sh
 npx skills add mpakus/open-ui-skill --skill open-ui-animations -a codex claude-code cursor
 ```
 
-Keep only the agent names you use. Add `github-copilot` to the list for Copilot, or omit the entire `-a` option to use the installer's agent selection. For a personal installation across projects, add `--global`.
+Keep only the agents you use, or add `github-copilot`. For a personal installation, append `--global`. If you already have v0.1.0, run `npx skills update open-ui-animations` in the same scope to restore search against the current Open UI catalog.
 
-```sh
-npx skills add mpakus/open-ui-skill --skill open-ui-animations -a codex --global
-```
+<details>
+<summary><strong>Manual installation, paths and invocation</strong></summary>
 
-To inspect the available skill before installing, run `npx skills add mpakus/open-ui-skill --list`. To check a project installation, run `npx skills list`. Use `npx skills list --global` for a personal installation.
-
-### From a ZIP or checkout
-
-1. Download [open-ui-animations-v0.1.0.zip](https://github.com/mpakus/open-ui-skill/releases/download/v0.1.0/open-ui-animations-v0.1.0.zip) and extract it. If you cloned this repository, use [skills/open-ui-animations](skills/open-ui-animations) instead.
+1. Download [open-ui-animations-v0.2.0.zip](https://github.com/mpakus/open-ui-skill/releases/download/v0.2.0/open-ui-animations-v0.2.0.zip) and extract it. If you cloned this repository, use [skills/open-ui-animations](skills/open-ui-animations) instead.
 2. Copy the entire `open-ui-animations` folder into one of the directories below. Create the parent directory if needed. For example, Codex should see `.agents/skills/open-ui-animations/SKILL.md` in your project.
 3. Start a new session in the project. Use the invocation in the last column or describe the interaction in plain English.
 
@@ -41,95 +54,120 @@ One shared `.agents/skills/` copy can serve Codex, Cursor, and Copilot. For othe
 
 The instructions work without a Python or JavaScript runtime. The optional catalog helper uses Python 3.9+ and its standard library. Your app keeps its existing framework and animation dependencies.
 
+</details>
+
+<details>
+<summary><strong>Inspect, verify or remove a CLI installation</strong></summary>
+
+The [skills CLI](https://github.com/vercel-labs/skills) can list the published skill, check the installed copy and remove it. Use the same scope you installed into.
+
+```sh
+npx skills add mpakus/open-ui-skill --list
+npx skills list
+npx skills check
+```
+
+If discovery fails, look for duplicate installs or a nested `open-ui-animations/open-ui-animations/` folder. Start a new session in the target project after correcting the path.
+
+To uninstall, run `npx skills remove open-ui-animations`. For a manual installation, remove just the copied skill folder.
+
+</details>
+
 ## Try a prompt
 
-**Implement a gesture in Codex**
+**Codex · implement a swipe gesture**
 
 ```text
-$open-ui-animations Add horizontal swipe to our onboarding carousel. Keep
-vertical scrolling usable and preserve the current Next button. A cancelled
-swipe must leave the selection unchanged. Test keyboard and reduced motion.
+$open-ui-animations Add swipe navigation to our recording covers. Keep the
+title and saved cue unchanged until release. Preserve vertical scrolling
+and the arrow buttons. Test cancellation, keyboard input and reduced motion.
 ```
 
-**Investigate an interruption in Claude Code or Cursor**
+**Claude Code or Cursor · debug a race**
 
 ```text
-/open-ui-animations Our filter sheet sometimes disappears when reopened
-during its closing animation. Reproduce the race, fix it in the existing
-sheet component, and verify focus after reopening and dismissal.
+/open-ui-animations Our filter sheet disappears if I reopen it while it
+is closing. Reproduce the issue, fix it in the current component, and
+check where focus lands after reopening and dismissal.
 ```
 
-**Review without changing files**
+**Any compatible agent · review without editing**
 
 ```text
-Use open-ui-animations to review the save button's loading and success
-states. Compare two examples, check rapid clicks and failed requests,
-and report findings with reproduction steps. Leave the code unchanged.
+Use open-ui-animations to review our Save button. Compare two examples,
+check repeated clicks and failed requests, and give reproduction steps.
+Leave the files unchanged.
 ```
 
-Give the agent a route or component name, input method, and any behavior that must stay the same. For a design discussion, ask for a comparison and state transitions before writing code.
+[Explore 12 prompts with reference pairs and acceptance checks](docs/examples.md), including timeline scrubbing, pinch zoom, long press, async tabs, download progress and reduced motion.
 
-## Worked example
+## Try Cuebook
 
-Suppose the last page of an onboarding flow changes **Next** to **Finish**. A user drags partway to that page and lets go. Should the button change?
+[Download the standalone HTML demo](https://github.com/mpakus/open-ui-skill/releases/download/v0.2.0/cuebook.html) or open [examples/cuebook.html](examples/cuebook.html) from a checkout in your browser. It runs offline. The recordings and network delays are simulated, and cues reset on reload.
 
-The skill asks the agent to compare two relevant references. These observations come from the written guides.
+| Preview a swipe | Recover from failure | Confirm a save |
+| :---: | :---: | :---: |
+| ![Two covers share the frame while Evening tide stays selected.](docs/screenshots/swipe.png) | ![Pine valley with a failed save and a retry button at 47 seconds.](docs/screenshots/retry.png) | ![Blue hour with a saved cue at 2 minutes 39 seconds.](docs/screenshots/saved.png) |
 
-| Reference | What the guide describes | Why it matters here |
+1. **Drag the cover, then turn back.** The title and timestamp stay with the selected recording. Release near the starting point to cancel. Use the arrow buttons to reach the same recordings without swiping.
+2. **Choose a cue.** Drag the waveform or focus it and use the arrow keys, Home or End. The saved time stays separate from the current position.
+3. **Try a failed save.** Select **Fail next save**, then **Save cue**. Choose **Retry save** and immediately switch recordings. Return to the first recording to see its saved cue.
+4. **Enable reduced motion.** Switch recordings again. You get the same selection and controls without lateral travel.
+
+These screenshots show the included demo. Its illustrations and interactions are original. The following guides informed the design questions.
+
+| Decision | References | Cuebook behavior |
 | --- | --- | --- |
-| [Bevel · shots/2202](https://github.com/21ar/open-ui/blob/main/guides/shots/2202/DESIGN.md) | The selected item settles in the center while its supporting details change. | Separate a moving preview from the selected item. |
-| [Plasma · shots/2149](https://github.com/21ar/open-ui/blob/main/guides/shots/2149/DESIGN.md) | Progress dots and the primary action change with the walkthrough page. | Drive the dots and button from the same page value. |
+| When does a swipe commit? | [Bevel](https://github.com/21ar/open-ui/blob/main/guides/references/1641945550/DESIGN.md) · [Plasma](https://github.com/21ar/open-ui/blob/main/guides/references/1647747428/DESIGN.md) | A drag must pass 22% of the cover width at release. A cancelled pointer leaves the selection intact. |
+| What changes during a scrub? | [SoundCloud](https://github.com/21ar/open-ui/blob/main/guides/references/1365151233/DESIGN.md) · [Quartr](https://github.com/21ar/open-ui/blob/main/guides/references/1872124092/DESIGN.md) | The waveform, thumb and accessible time update together. |
+| When can the UI show success? | [Strava](https://github.com/21ar/open-ui/blob/main/guides/references/1732845544/DESIGN.md) · [Plasma](https://github.com/21ar/open-ui/blob/main/guides/references/1930968970/DESIGN.md) | The result belongs to the recording and timestamp captured when the save began. |
 
-For this project, keep the footer fixed and let the drag move only the preview. If the gesture cancels, **Next** stays visible and the active dot stays put. A completed swipe updates the page, dot, and button together. With reduced motion, reaching the last page still exposes **Finish** without lateral travel.
-
-The agent should verify the interaction in the linked recordings when available. A whole clip's duration tells you little about the length of a single transition. Any proposed timing or threshold should be identified as a project choice unless measurements support it.
-
-## What to expect from the agent
-
-- Two linked references, each with a reason for choosing it and a clear distinction between the written guide and inspected footage.
-- A description of what starts the motion, what stays anchored, how input affects the preview, and what happens on completion, cancellation, or reversal.
-- For implementation requests, a focused change using your components and design tokens. For reviews, reproducible findings and their impact.
-- Results for relevant [interaction checks](skills/open-ui-animations/references/checks.md), including repeat input, interruption, focus, keyboard access, reduced motion, and layout changes. The agent should identify anything it could not test.
+The 22% threshold and simulated 700 ms delay are demo choices. An agent should label estimates, link the references it consulted and say which recordings and input paths it actually checked.
 
 ## Search the catalog
 
-You can browse [tags](https://github.com/21ar/open-ui/blob/main/browse/tags.md), [apps](https://github.com/21ar/open-ui/blob/main/APPS.md), the [motion catalog](https://github.com/21ar/open-ui/blob/main/browse/motion.md), or the [gallery](https://openui.lol/). For repeatable searches, run the helper from the skill folder.
+Browse [interaction tags](https://github.com/21ar/open-ui/blob/main/browse/tags.md), [apps](https://github.com/21ar/open-ui/blob/main/APPS.md), [motion](https://github.com/21ar/open-ui/blob/main/browse/motion.md) or the [gallery](https://openui.lol/). For reproducible searches, use the optional Python 3.9+ helper from the skill folder. It requires only the standard library.
 
 ```sh
 cd skills/open-ui-animations
 python3 scripts/lookup.py carousel swipe onboarding --limit 2
 python3 scripts/lookup.py "bottom sheet" drag --limit 4
+python3 scripts/lookup.py --text waveform
 python3 scripts/lookup.py --app Bevel --text swipe
+python3 scripts/lookup.py --code 1641945550
 python3 scripts/lookup.py --id motion/097
 ```
 
-The helper joins the [guide index](https://raw.githubusercontent.com/21ar/open-ui/main/guides/index.json) and [inventory](https://raw.githubusercontent.com/21ar/open-ui/main/library/index/inventory.csv) in memory. It downloads those two public metadata files on each online run. Search terms stay local. Results are a JSON array with section IDs, titles, tags, and links to guides and recordings. The helper never downloads videos.
+**What changed in v0.2.0.** Open UI now indexes guides by [ten-digit reference codes](https://github.com/21ar/open-ui/blob/main/AI.md). The helper resolves both formats. These two examples from the onboarding query illustrate the mapping.
 
-All supplied tags must match. An empty array means no entries matched. Try fewer tags or `--text` for entries without tags. Keep leading zeros in IDs. See the [lookup guide](skills/open-ui-animations/references/lookup.md) for more examples.
+| App | Reference code | Legacy ID |
+| --- | --- | --- |
+| Bevel | [`1641945550`](https://github.com/21ar/open-ui/blob/main/guides/references/1641945550/DESIGN.md) | `shots/2202` |
+| Plasma | [`1647747428`](https://github.com/21ar/open-ui/blob/main/guides/references/1647747428/DESIGN.md) | `shots/2149` |
+
+Each online lookup reads the [guide index](https://raw.githubusercontent.com/21ar/open-ui/main/guides/index.json) and [inventory](https://raw.githubusercontent.com/21ar/open-ui/main/library/index/inventory.csv). The helper filters locally and prints JSON with identifiers, titles, tags and links. It never sends search terms or downloads videos. All supplied tags must match. For an empty array, try fewer tags or use `--text`.
 
 ### Offline use
 
-If you have a local copy of Open UI, point the helper at its root. Only `guides/index.json` and `library/index/inventory.csv` are required for search.
-
 ```sh
-python3 scripts/lookup.py --root /path/to/open-ui --id shots/2202
+python3 scripts/lookup.py --root /path/to/open-ui --code 1641945550
 ```
 
-For a fully offline task, tell the agent which local guides and recordings it can inspect. If video playback is unavailable, it should attribute observations to the guides and mark timing estimates. Without any reference material it can still review your component and identify gaps in testing.
+Search needs only `guides/index.json` and `library/index/inventory.csv` under that root. For offline analysis, point the agent at any locally available guides and recordings. The [lookup guide](skills/open-ui-animations/references/lookup.md) explains missing media, older catalogs and app profiles.
 
-## Maintenance
+## Verify changes
 
-For CLI installations, run `npx skills check` to check for updates and `npx skills update open-ui-animations` to update. To uninstall, run `npx skills remove open-ui-animations`. Use the same project or global scope you selected at install time. For a manual installation, replace or remove only the skill's directory.
-
-If discovery fails, check for a nested `open-ui-animations/open-ui-animations/` directory, duplicate installations, or a missing `SKILL.md`. If an agent cannot reach GitHub, use a local checkout or provide the relevant guides.
-
-From the repository root, run the offline tests and check skill discovery before contributing changes.
+From the repository root, run the offline tests and check skill discovery.
 
 ```sh
 python3 -m unittest discover -s tests -v
 npx skills add . --list
 ```
 
-## Credits
+The [CI workflow](.github/workflows/check.yml) tests catalog compatibility, unpacks the skill and compares its license with the repository copy. For UI work, use the [interaction checklist](skills/open-ui-animations/references/checks.md) to exercise repeated input, interruption, focus, layout changes and reduced motion.
 
-This independent skill draws on [21ar/open-ui](https://github.com/21ar/open-ui) and its [guide for agents](https://github.com/21ar/open-ui/blob/main/AI.md). The catalog, product artwork, written guides, and recordings remain upstream. The release archive contains the skill instructions, reference notes, optional lookup helper, and Codex metadata.
+## Credits and license
+
+Independent project by [Renat "MpaK" Ibragimov](https://aomega.co). Thanks to [21ar/open-ui](https://github.com/21ar/open-ui) for the interaction library and [agent guide](https://github.com/21ar/open-ui/blob/main/AI.md). External recordings, guides and product artwork remain with their respective owners.
+
+[MIT License](LICENSE) · Copyright (c) 2026 [Renat "MpaK" Ibragimov](https://aomega.co)

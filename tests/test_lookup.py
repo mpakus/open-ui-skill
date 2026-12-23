@@ -66,6 +66,47 @@ class LookupTest(unittest.TestCase):
         self.assertIsNone(item["app_guide"])
         self.assertEqual(self.lookup("--id", "motion/7"), [])
 
+    def use_reference_codes(self, with_column=True):
+        codes = {"shots/007": "1234567890", "motion/007": "4567890123", "apps/abc": "2456789012"}
+        entries = {code: f"guides/references/{code}/DESIGN.md" for code in codes.values()}
+        index = {
+            "apps": {},
+            "entries": entries,
+            "legacy_entries": {key: entries[code] for key, code in codes.items()},
+        }
+        (self.root / "guides/index.json").write_text(json.dumps(index), encoding="utf-8")
+        if with_column:
+            with self.inventory.open(encoding="utf-8") as stream:
+                header, *rows = csv.reader(stream)
+            rows.append(["apps", "abc", "Studio", "Studio", "", "A soft fade", ""])
+            with self.inventory.open("w", newline="", encoding="utf-8") as stream:
+                writer = csv.writer(stream)
+                writer.writerow(["reference_code", *header])
+                for row in rows:
+                    writer.writerow([codes.get(f"{row[0]}/{row[1]}", ""), *row])
+
+    def test_current_catalog_resolves_tags_code_and_legacy_id(self):
+        self.use_reference_codes()
+        item, = self.lookup("swipe")
+        self.assertEqual(item["reference_code"], "1234567890")
+        self.assertEqual(item["id"], "shots/007")
+        self.assertTrue(item["guide"].endswith("/guides/references/1234567890/DESIGN.md"))
+        self.assertEqual(self.lookup("--code", "1234567890"), [item])
+        self.assertEqual(self.lookup("--id", "shots/007"), [item])
+        self.assertEqual(self.lookup("--id", "motion/007")[0]["reference_code"], "4567890123")
+
+    def test_compatibility_map_with_older_inventory(self):
+        self.use_reference_codes(with_column=False)
+        item, = self.lookup("--id", "motion/007")
+        self.assertEqual(item["reference_code"], "4567890123")
+        self.assertEqual(self.lookup("--code", "4567890123"), [item])
+
+    def test_app_profile_only_for_direct_lookup(self):
+        self.use_reference_codes()
+        profile, = self.lookup("--code", "2456789012")
+        self.assertIsNone(profile["recording"])
+        self.assertEqual([x["id"] for x in self.lookup("--app", "Studio")], ["motion/007"])
+
     def test_ignores_non_records_and_limits_after_filtering(self):
         self.assertEqual([x["id"] for x in self.lookup("swipe")], ["shots/007", "shots/008"])
         self.assertEqual([x["id"] for x in self.lookup("swipe", "--limit", "1")], ["shots/007"])
